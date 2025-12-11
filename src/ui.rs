@@ -116,21 +116,19 @@ impl App {
     }
 
     pub fn next_component(&mut self) {
-        if let Some(data) = &self.status_data {
-            if !data.components.is_empty() {
-                self.selected_component = (self.selected_component + 1) % data.components.len();
-            }
+        let filtered_components = self.get_filtered_components();
+        if !filtered_components.is_empty() {
+            self.selected_component = (self.selected_component + 1) % filtered_components.len();
         }
     }
 
     pub fn previous_component(&mut self) {
-        if let Some(data) = &self.status_data {
-            if !data.components.is_empty() {
-                if self.selected_component > 0 {
-                    self.selected_component -= 1;
-                } else {
-                    self.selected_component = data.components.len() - 1;
-                }
+        let filtered_components = self.get_filtered_components();
+        if !filtered_components.is_empty() {
+            if self.selected_component > 0 {
+                self.selected_component -= 1;
+            } else {
+                self.selected_component = filtered_components.len() - 1;
             }
         }
     }
@@ -140,20 +138,18 @@ impl App {
     }
 
     pub fn jump_to_bottom_component(&mut self) {
-        if let Some(data) = &self.status_data {
-            if !data.components.is_empty() {
-                self.selected_component = data.components.len() - 1;
-            }
+        let filtered_components = self.get_filtered_components();
+        if !filtered_components.is_empty() {
+            self.selected_component = filtered_components.len() - 1;
         }
     }
 
     pub fn half_page_down_component(&mut self) {
-        if let Some(data) = &self.status_data {
-            if !data.components.is_empty() {
-                let half_page = 5;
-                self.selected_component =
-                    (self.selected_component + half_page).min(data.components.len() - 1);
-            }
+        let filtered_components = self.get_filtered_components();
+        if !filtered_components.is_empty() {
+            let half_page = 5;
+            self.selected_component =
+                (self.selected_component + half_page).min(filtered_components.len() - 1);
         }
     }
 
@@ -232,8 +228,9 @@ impl App {
 
     pub fn toggle_component_subscription(&mut self) {
         if let Some(data) = &self.status_data {
-            if !data.components.is_empty() && self.selected_component < data.components.len() {
-                let component = &data.components[self.selected_component];
+            let filtered_components = self.get_filtered_components();
+            if !filtered_components.is_empty() && self.selected_component < filtered_components.len() {
+                let component = &filtered_components[self.selected_component];
                 if self.notification_manager.is_subscribed_component(&component.id) {
                     self.notification_manager.unsubscribe_component(&component.id);
                     self.set_status_message(format!("Unsubscribed from: {}", component.name));
@@ -242,6 +239,39 @@ impl App {
                     self.set_status_message(format!("Subscribed to: {}", component.name));
                 }
             }
+        }
+    }
+
+    pub fn subscribe_all_broken_components(&mut self) {
+        let filtered_components = self.get_filtered_components();
+        let broken_components: Vec<_> = filtered_components
+            .iter()
+            .filter(|c| c.status != "operational")
+            .collect();
+
+        if broken_components.is_empty() {
+            self.set_status_message("No broken components to subscribe to".to_string());
+            return;
+        }
+
+        let count = broken_components.len();
+        for component in broken_components {
+            self.notification_manager.subscribe_component(component.id.clone());
+        }
+
+        self.set_status_message(format!("Subscribed to {} broken component{}", count, if count == 1 { "" } else { "s" }));
+    }
+
+    /// Filter out placeholder/informational components that aren't real services
+    pub fn get_filtered_components(&self) -> Vec<Component> {
+        if let Some(data) = &self.status_data {
+            data.components
+                .iter()
+                .filter(|c| !c.name.starts_with("Visit www.githubstatus.com"))
+                .cloned()
+                .collect()
+        } else {
+            Vec::new()
         }
     }
 }
@@ -414,12 +444,11 @@ fn render_component_view(f: &mut Frame, area: Rect, app: &App) {
         .constraints([Constraint::Percentage(40), Constraint::Percentage(60)])
         .split(area);
 
-    if let Some(data) = &app.status_data {
-        render_component_list(f, chunks[0], &data.components, app.selected_component, app);
+    let filtered_components = app.get_filtered_components();
+    render_component_list(f, chunks[0], &filtered_components, app.selected_component, app);
 
-        if !data.components.is_empty() && app.selected_component < data.components.len() {
-            render_component_details(f, chunks[1], &data.components[app.selected_component]);
-        }
+    if !filtered_components.is_empty() && app.selected_component < filtered_components.len() {
+        render_component_details(f, chunks[1], &filtered_components[app.selected_component]);
     }
 }
 
@@ -566,9 +595,14 @@ fn render_footer(f: &mut Frame, area: Rect, app: &App) {
         "OFF"
     };
 
+    let subscribe_help = match app.view_mode {
+        ViewMode::Incidents => "s: Subscribe",
+        ViewMode::Components => "s: Subscribe | S: Sub all broken",
+    };
+
     let mut footer_text = format!(
-        "{} c: Toggle view | j/k: ↑↓ | gg/G: Jump | Ctrl-d/u: Page | r: Refresh | n: Notify [{}] | s: Subscribe | q: Quit",
-        view_indicator, notify_status
+        "{} c: Toggle view | j/k: ↑↓ | gg/G: Jump | Ctrl-d/u: Page | r: Refresh | n: Notify [{}] | {} | q: Quit",
+        view_indicator, notify_status, subscribe_help
     );
 
     if let Some(last_refresh) = app.last_refresh {

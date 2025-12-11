@@ -124,6 +124,7 @@ Or run the compiled binary:
 ### Notifications
 - `n`: Toggle notifications on/off
 - `s`: Subscribe/unsubscribe to selected incident or component
+- `S`: (Components view only) Subscribe to all broken components
 
 ### Actions
 - `r`: Manually refresh status
@@ -133,10 +134,16 @@ Or run the compiled binary:
 
 ### Subscription Workflow
 
+**Individual subscription:**
 1. Navigate to an incident or component using `j/k`
 2. Press `s` to subscribe - you'll see a `[S]` indicator next to the item
 3. Enable notifications with `n` if not already enabled
 4. You'll receive sound alerts when the status changes positively
+
+**Bulk subscription (Components view only):**
+1. Switch to components view with `c`
+2. Press `S` (Shift+s) to subscribe to all non-operational components
+3. You'll receive a confirmation message with the count of subscribed components
 
 ### Status Message System
 

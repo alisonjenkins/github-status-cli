@@ -96,6 +96,13 @@ async fn run_app<B: ratatui::backend::Backend>(
                             }
                             app.pending_g = false;
                         }
+                        (KeyCode::Char('S'), _) => {
+                            // Only works in components view
+                            if app.view_mode == ViewMode::Components {
+                                app.subscribe_all_broken_components();
+                            }
+                            app.pending_g = false;
+                        }
                         (KeyCode::Down | KeyCode::Char('j'), _) => {
                             match app.view_mode {
                                 ViewMode::Incidents => app.next_incident(),

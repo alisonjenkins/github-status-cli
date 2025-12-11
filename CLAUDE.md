@@ -162,6 +162,7 @@ When adding features that parse API data, note that many fields are optional (e.
 ### Notifications
 - `n`: Toggle notifications on/off globally
 - `s`: Subscribe/unsubscribe to selected incident or component
+- `S`: (Components view only) Subscribe to all broken (non-operational) components
 
 ### Actions
 - `r`: Manual refresh (triggers change detection)
@@ -174,6 +175,9 @@ When adding features that parse API data, note that many fields are optional (e.
 - Navigation methods are duplicated for incidents and components (e.g., `next_incident()` and `next_component()`)
 - Keybindings are routed based on `app.view_mode` in the main event loop
 - Status messages auto-expire after 3 seconds using `Instant::now() + Duration::from_secs(3)`
+- Components filtering: `get_filtered_components()` excludes placeholder components (those starting with "Visit www.githubstatus.com")
+- Bulk subscription: `S` key (Shift+s) subscribes to all components where `status != "operational"` in components view only
+- Footer help text dynamically changes based on view mode to show relevant controls
 
 ## Notification System Architecture
 
